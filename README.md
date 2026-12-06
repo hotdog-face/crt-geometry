@@ -8,9 +8,7 @@ A phone/desktop web remote for a CRT's service-menu **geometry and convergence**
 - Verified saves: the save is logged, and "Check the save" restarts the set and shows the value that should have stuck.
 
 ![Main screen](docs/screenshot-main.png)
-<!-- TODO: add docs/screenshot-main.png (no personal photos) -->
 ![Adjust panel](docs/screenshot-adjust.png)
-<!-- TODO: add docs/screenshot-adjust.png -->
 
 ## SAFETY: read before using
 
