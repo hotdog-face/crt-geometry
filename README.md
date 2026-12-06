@@ -7,6 +7,10 @@ A phone/desktop web remote for a CRT's service-menu **geometry and convergence**
 - A position check: the app counts presses to track the menu page and item, and refuses to change a value until you confirm the TV shows what the app thinks it shows.
 - Verified saves: the save is logged, and "Check the save" restarts the set and shows the value that should have stuck.
 
+![Before and after on a Sony KV-40XBR800](docs/before-after.jpg)
+
+*A KV-40XBR800 before and after (tilt and geometry), with a 240p Test Suite grid on screen.*
+
 ![Main screen](docs/screenshot-main.png)
 ![Adjust panel](docs/screenshot-adjust.png)
 
