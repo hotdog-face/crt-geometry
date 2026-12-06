@@ -1,0 +1,8 @@
+config.json
+history/
+photos/
+session.json
+*.jpg
+__pycache__/
+.bak*
+*.bak*

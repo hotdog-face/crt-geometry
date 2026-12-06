@@ -1,0 +1,445 @@
+{
+  "id": "sony-kv40xbr800",
+  "name": "Sony KV-40XBR800 FD Trinitron WEGA XBR Hi-Scan (40\" 4:3)",
+  "notes": "DA-4 chassis, CXA2170 video processor ('2170P' in the service menu), AKB auto cutoff. Manual: https://archive.org/details/manual_KV40XBR800_SM_SONY (p.24 service keys, p.19 white balance, p.192-196 data lists). MiSTer via component (vga_mode=ypbpr). Hi-Scan: 240p/480i is processed (DRC) to 1080i/480p internally.",
+  "ir": {
+    "protocol": "SONY",
+    "bits": 12,
+    "address": 1,
+    "repeat": 2,
+    "gap_ms": 350
+  },
+  "keys": {
+    "0": 9,
+    "1": 0,
+    "2": 1,
+    "3": 2,
+    "4": 3,
+    "5": 4,
+    "6": 5,
+    "7": 6,
+    "8": 7,
+    "9": 8,
+    "ENTER": 11,
+    "CH_UP": 16,
+    "CH_DOWN": 17,
+    "VOL_UP": 18,
+    "VOL_DOWN": 19,
+    "MUTE": 20,
+    "POWER": 21,
+    "INPUT": 37,
+    "POWER_ON": 46,
+    "POWER_OFF": 47,
+    "RIGHT": 51,
+    "LEFT": 52,
+    "DISPLAY": 58,
+    "JUMP": 59,
+    "MENU": 96,
+    "SELECT": 101,
+    "UP": 116,
+    "DOWN": 117
+  },
+  "verified_keys": [],
+  "service": {
+    "enter": [
+      "DISPLAY",
+      "5",
+      "VOL_UP",
+      "POWER"
+    ],
+    "enter_from": "standby",
+    "enter_gap_ms": 500,
+    "nav": {
+      "device_next": "2",
+      "device_prev": "5",
+      "item_next": "1",
+      "item_prev": "4",
+      "value_up": "3",
+      "value_down": "6"
+    },
+    "save": [
+      "MUTE",
+      "ENTER"
+    ],
+    "exit_without_saving": [
+      "POWER"
+    ],
+    "blocked": [
+      "digit then ENTER (8 ENTER initialize; 7 9 ENTER system NVM reset)",
+      "7 JUMP ENTER (MID NVM reset)",
+      "CPY1 (CXA2170D-4 item 6) / CPY2 (D-CONV item 13): never set to 1",
+      "AKBO (2170P_2 item 6): leave 0",
+      "deflection devices CXA2170D/CXA2150/CXA8070/D-CONV"
+    ],
+    "write_note": "MUTE turns the indicator green, ENTER turns it red and shows WRITE; don't power off until SERVICE returns. 0 then ENTER re-reads NVM and discards unsaved edits."
+  },
+  "white_balance": {
+    "device": "2170P_1",
+    "items": {
+      "5": "SBRT",
+      "6": "RDRV (fixed)",
+      "7": "GDRV",
+      "8": "BDRV",
+      "9": "RCUT (fixed)",
+      "10": "GCUT",
+      "11": "BCUT"
+    },
+    "ranges": "0-63",
+    "factory_initial": {
+      "SBRT": 31,
+      "RDRV": 32,
+      "GDRV": 35,
+      "BDRV": 34,
+      "RCUT": 32,
+      "GCUT": 35,
+      "BCUT": 18
+    },
+    "reference": "R",
+    "color_temp": "Items 12-19 are WARM/COOL offsets (WBSW, SBOF, RDOF, GDOF, BDOF, RCOF, GCOF, BCOF); the manual adjusts the base at Color Temp NEUTRAL. Base WB values are shared across inputs/formats; YOF/CBOF/CROF are per format (DRC 480i column for component 480i).",
+    "manual_target": "9300K + 8MPCD (factory); we target D65."
+  },
+  "geometry": {
+    "mode": "480P",
+    "history_devices": [
+      "2170D-1",
+      "2170D-2",
+      "D-CONV"
+    ],
+    "devices": [
+      "VERSION",
+      "3D-COMB",
+      "2103-1",
+      "2103-2",
+      "2170P-1",
+      "2170P-2",
+      "2170P-3",
+      "2170P-4",
+      "2170D-1",
+      "2170D-2",
+      "2170D-3",
+      "2170D-4",
+      "2170D-5",
+      "D-CONV",
+      "CXA2151",
+      "MID1"
+    ],
+    "names": {
+      "2170D-1": [
+        "VPOS",
+        "VSIZ",
+        "VSZO",
+        "VLIN",
+        "VSCO",
+        "VCEN",
+        "VPIN",
+        "MVPN",
+        "NSCO",
+        "HTPZ",
+        "MHTZ",
+        "ZOOM",
+        "APSW",
+        "ASPT",
+        "SCRL",
+        "UVLN",
+        "LVLN"
+      ],
+      "2170D-2": [
+        "HCNT",
+        "HPOS",
+        "HSIZ",
+        "SLIN",
+        "MPIN",
+        "PIN",
+        "PINO",
+        "UCP",
+        "LCP",
+        "UXCG",
+        "LXCG",
+        "UXCP",
+        "LXCP",
+        "XCPP",
+        "PPHA",
+        "VANG",
+        "LANG",
+        "VBOW",
+        "LBOW"
+      ],
+      "D-CONV": [
+        "YBWU",
+        "YBWL",
+        "RSAP",
+        "RUBW",
+        "RUMB",
+        "RLBW",
+        "RLMB",
+        "LSAP",
+        "LUBW",
+        "LUMB",
+        "LLBW",
+        "LLMB",
+        "CADJ",
+        "CPY2"
+      ]
+    },
+    "items": [
+      [
+        "2170D-2",
+        "HSIZ",
+        "Width",
+        "size",
+        "higher = wider"
+      ],
+      [
+        "2170D-2",
+        "HPOS",
+        "Left / right",
+        "size",
+        "higher = picture moves left"
+      ],
+      [
+        "2170D-1",
+        "VSIZ",
+        "Height",
+        "size",
+        "higher = taller"
+      ],
+      [
+        "2170D-1",
+        "VPOS",
+        "Up / down",
+        "size",
+        "moves the picture vertically"
+      ],
+      [
+        "2170D-2",
+        "PIN",
+        "Side bulge (pincushion)",
+        "shape",
+        "straightens bowed left and right edges"
+      ],
+      [
+        "2170D-2",
+        "UCP",
+        "Bottom corners",
+        "shape",
+        "pulls the bottom corners in or out"
+      ],
+      [
+        "2170D-2",
+        "LCP",
+        "Bottom corners (2nd)",
+        "shape",
+        "also moves the bottom corners"
+      ],
+      [
+        "2170D-2",
+        "UXCP",
+        "Top corners? (untested)",
+        "shape",
+        "item 11, candidate for the top corners: tell Claude what it moves"
+      ],
+      [
+        "2170D-2",
+        "LXCP",
+        "Corners? (untested)",
+        "shape",
+        "item 12, candidate: tell Claude what it moves"
+      ],
+      [
+        "2170D-1",
+        "HTPZ",
+        "Trapezoid",
+        "shape",
+        "top vs bottom width (Dec 4: higher widened the bottom)"
+      ],
+      [
+        "2170D-2",
+        "PPHA",
+        "Side tilt (pin phase)",
+        "shape",
+        "leans both sides the same way"
+      ],
+      [
+        "2170D-1",
+        "VLIN",
+        "Vertical linearity",
+        "lin",
+        "top vs bottom row heights"
+      ],
+      [
+        "2170D-1",
+        "VSCO",
+        "Vertical S-correction",
+        "lin",
+        "middle rows vs top and bottom rows"
+      ],
+      [
+        "2170D-1",
+        "VPIN",
+        "Vertical pin",
+        "lin",
+        "top and bottom edge curve (manual: make them symmetrical)"
+      ],
+      [
+        "2170D-1",
+        "VCEN",
+        "Vertical pin centre",
+        "lin",
+        "balances the top vs bottom curve"
+      ],
+      [
+        "2170D-2",
+        "VANG",
+        "Upper side angle",
+        "adv",
+        "top half of the sides, angle"
+      ],
+      [
+        "2170D-2",
+        "LANG",
+        "Lower side angle",
+        "adv",
+        "bottom half of the sides, angle"
+      ],
+      [
+        "2170D-2",
+        "VBOW",
+        "Upper side bow",
+        "adv",
+        "top half of the sides, bow"
+      ],
+      [
+        "2170D-2",
+        "LBOW",
+        "Lower side bow",
+        "adv",
+        "bottom half of the sides, bow"
+      ],
+      [
+        "D-CONV",
+        "RSAP",
+        "Right side (whole height)",
+        "conv",
+        "red/blue split down the right side"
+      ],
+      [
+        "D-CONV",
+        "RUBW",
+        "Right, top corner",
+        "conv",
+        "right side, top"
+      ],
+      [
+        "D-CONV",
+        "RUMB",
+        "Right, upper middle",
+        "conv",
+        "right side, between top and centre"
+      ],
+      [
+        "D-CONV",
+        "RLMB",
+        "Right, lower middle",
+        "conv",
+        "right side, between centre and bottom"
+      ],
+      [
+        "D-CONV",
+        "RLBW",
+        "Right, bottom corner",
+        "conv",
+        "right side, bottom"
+      ],
+      [
+        "D-CONV",
+        "LSAP",
+        "Left side (whole height)",
+        "conv",
+        "red/blue split down the left side"
+      ],
+      [
+        "D-CONV",
+        "LUBW",
+        "Left, top corner",
+        "conv",
+        "left side, top"
+      ],
+      [
+        "D-CONV",
+        "LUMB",
+        "Left, upper middle",
+        "conv",
+        "left side, between top and centre"
+      ],
+      [
+        "D-CONV",
+        "LLMB",
+        "Left, lower middle",
+        "conv",
+        "left side, between centre and bottom"
+      ],
+      [
+        "D-CONV",
+        "LLBW",
+        "Left, bottom corner",
+        "conv",
+        "left side, bottom"
+      ],
+      [
+        "D-CONV",
+        "YBWU",
+        "Centre, top",
+        "conv",
+        "middle of the screen, top (Y bow upper)"
+      ],
+      [
+        "D-CONV",
+        "YBWL",
+        "Centre, bottom",
+        "conv",
+        "middle of the screen, bottom (Y bow lower)"
+      ]
+    ],
+    "max": {
+      "VPIN": 31
+    },
+    "default_max": 63,
+    "never_change": [
+      "CADJ",
+      "CPY2"
+    ],
+    "enter": {
+      "power_off_first": true,
+      "keys": [
+        "DISPLAY",
+        "5",
+        "VOL_UP",
+        "POWER"
+      ],
+      "gap_ms": 500
+    },
+    "save": {
+      "keys": [
+        "MUTE",
+        "ENTER"
+      ],
+      "gap_ms": 350
+    },
+    "leave": [
+      "POWER"
+    ],
+    "nav": {
+      "dev_next": "2",
+      "dev_prev": "5",
+      "item_next": "1",
+      "item_prev": "4",
+      "up": "3",
+      "down": "6"
+    },
+    "home": [
+      "VERSION",
+      0
+    ],
+    "notes": "VPIN stops at 31. CADJ and CPY2 must never change. Convergence on this set is horizontal only."
+  }
+}

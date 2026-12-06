@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRT Geometry</title>
+<style>
+  :root { --bg:#0e0f11; --card:#17191c; --line:#2a2d33; --text:#ececee; --dim:#8f939b; --osd:#3fe0a0; --acc:#7cc4ff; --warn:#f0b35a; --bad:#f07a6a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.35 -apple-system, system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0a0b0cee; backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; gap:12px; align-items:center; }
+  header h1 { font-size:16px; margin:0; white-space:nowrap; }
+  #status { color:var(--dim); font-size:13px; flex:1; }
+  #check { position:sticky; top:44px; z-index:4; max-width:1100px; margin:0 auto; padding:0 12px; }
+  #check .box { background:#3a2a08; border:2px solid var(--warn); border-radius:14px; padding:12px; margin-top:10px; box-shadow:0 6px 24px #000a; }
+  #check .q { font-size:16px; margin-bottom:10px; }
+  #check .tvread { display:inline-block; font:700 20px ui-monospace,Menlo,monospace; color:var(--osd); background:#06140e; padding:2px 10px; border-radius:6px; margin:4px 0; }
+  #check .row { display:flex; gap:8px; flex-wrap:wrap; }
+  #check .row button { min-height:52px; font-size:16px; font-weight:700; flex:1; }
+  #check .yes { background:#173d2e; border-color:#3fe0a0; }
+  #check .pick { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+  #check .pick button { min-height:40px; padding:6px 10px; font:600 14px ui-monospace,Menlo,monospace; }
+  #check .pick button.on { background:#173d2e; border-color:#3fe0a0; }
+  #check small { color:var(--dim); }
+  .vis { display:flex; gap:6px; align-items:center; margin-top:6px; font-size:12px; color:var(--dim); }
+  .vis button { padding:3px 8px; font-size:12px; border-radius:8px; }
+  .vis .okd { color:var(--osd); }
+  #status.busy { color:var(--warn); } #status.err { color:var(--bad); }
+  main { max-width:1100px; margin:0 auto; padding:12px; display:grid; gap:12px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 10px; font-weight:600; }
+  button { font:inherit; color:var(--text); background:#24272d; border:1px solid #363a42; border-radius:12px; padding:8px 12px; cursor:pointer; }
+  button:active { transform:scale(.96); } button:disabled { opacity:.4; pointer-events:none; }
+  .wide { grid-column:1 / -1; }
+
+  /* drag */
+  #drag circle { cursor:grab; }
+  #sugg { margin-top:10px; }
+  #sugg .s { background:#1c2a22; border:1px solid #2f5a44; border-radius:10px; padding:8px 10px; margin-top:6px; }
+  #sugg .s b { color:var(--osd); }
+  #sugg small { color:var(--dim); }
+  /* photo */
+  .shot { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:90px; border:2px dashed #3a3e46;
+          border-radius:14px; cursor:pointer; font-weight:600; }
+  .shot small { color:var(--dim); font-weight:400; }
+  #photo { width:100%; border-radius:10px; margin-top:10px; display:none; }
+  .thumbs { display:flex; gap:6px; margin-top:8px; overflow-x:auto; }
+  .thumbs img { height:54px; border-radius:6px; cursor:pointer; opacity:.7; } .thumbs img.on { opacity:1; outline:2px solid var(--acc); }
+  .legend { color:var(--dim); font-size:12px; margin-top:6px; }
+  #osd { font:700 18px/1.2 ui-monospace, Menlo, monospace; color:var(--osd); background:#06140e; border-radius:10px; padding:8px 10px;
+         margin-bottom:10px; text-shadow:0 0 6px #3fe0a066; }
+  #osd .box { background:#0b3a26; padding:0 6px; margin-left:8px; }
+  /* menu remote */
+  .remote { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; align-items:stretch; }
+  .remote button { min-height:58px; font-size:13px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .remote button b { font-size:22px; line-height:1; }
+  .bigrow { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .bigrow button { flex:1; min-height:52px; font-weight:600; }
+  .go { background:#173d2e; border-color:#2a6b50; }
+  .stop { background:#3d1f1c; border-color:#6b342f; }
+  .pos { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--dim); }
+  select { font:inherit; color:var(--text); background:#24272d; border:1px solid #363a42; border-radius:10px; padding:7px; }
+
+  /* save */
+  #saveBox { border:1px solid #2c3038; border-radius:14px; padding:12px; }
+  #saveBox p { margin:0 0 10px; font-size:15px; line-height:1.35; }
+  #saveBox .big { width:100%; min-height:60px; font-size:17px; font-weight:700; }
+  #saveBox .go { background:#173d2e; border-color:#3fe0a0; }
+  #saveBox .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  #saveBox .tv { display:inline-block; font:700 13px ui-monospace,Menlo,monospace; padding:1px 6px; border-radius:4px; }
+  #saveBox ul { margin:4px 0 10px; padding-left:18px; color:var(--dim); font-size:13px; }
+  .save { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  .save button { min-height:64px; text-align:left; padding:10px 12px; }
+  .save small { display:block; color:var(--dim); font-size:12px; }
+  .save .on { background:#173d2e; border-color:#3fe0a0; }
+  .led { display:inline-block; width:12px; height:12px; border-radius:50%; background:#555; margin-right:6px; vertical-align:-1px; }
+  .led.g { background:#3fe0a0; box-shadow:0 0 8px #3fe0a0; } .led.r { background:#f07a6a; box-shadow:0 0 8px #f07a6a; }
+
+  /* patterns */
+  .pats { display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; }
+  .pats button { padding:6px; display:flex; flex-direction:column; gap:4px; align-items:center; font-size:12px; }
+  .pats svg { width:100%; aspect-ratio:4/3; border-radius:6px; background:#000; }
+
+  /* geometry controls */
+  .groups { display:grid; gap:12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .ctl { background:#1c1f23; border:1px solid var(--line); border-radius:14px; padding:10px; display:grid; gap:6px; }
+  .ctl.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .ctl .top { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+  .ctl .name { font-weight:700; }
+  .ctl .code { font:12px ui-monospace, Menlo, monospace; color:var(--dim); }
+  .ctl .val { font:700 18px ui-monospace, Menlo, monospace; }
+  .ctl .val.chg { color:var(--warn); }
+  .ctl .val small { font-size:11px; color:var(--dim); font-weight:400; }
+  .pair { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  .pair button { padding:6px; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:12px; color:var(--dim); }
+  .pair svg { width:100%; aspect-ratio:4/3; }
+  .five { display:flex; justify-content:space-between; }
+  .five button { font-size:12px; padding:4px 10px; color:var(--dim); }
+  .grp-title { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:4px 2px -4px; grid-column:1 / -1; }
+  #log { font:12px ui-monospace, Menlo, monospace; color:var(--dim); white-space:pre-wrap; max-height:160px; overflow:auto; }
+</style>
+</head>
+<body>
+<header><h1>📺 TV Geometry</h1><div id="status">Connecting…</div></header>
+<div id="check"></div>
+<main>
+  <section>
+    <h2>Show me what's wrong</h2>
+    <div class="legend" style="margin:0 0 6px">Drag the dots so the blue outline looks like the picture on the TV now. The dashed box is a perfect picture.</div>
+    <svg id="drag" viewBox="0 0 400 300" style="width:100%;touch-action:none;background:#08090a;border-radius:14px"></svg>
+    <div style="display:flex;gap:8px;margin-top:8px"><button id="dreset">↺ Reset</button><span class="legend" style="flex:1">Small drags are fine: it's the direction that matters.</span></div>
+    <div id="sugg"></div>
+  </section>
+
+  <section>
+    <h2>Photo check</h2>
+    <label class="shot"><input type="file" accept="image/*" capture="environment" id="file" hidden>
+      <span>📷 Take or choose a photo of the TV</span><small>Crosshatch on screen, straight on, whole tube in frame</small></label>
+    <img id="photo" alt="">
+    <div class="legend" id="photoInfo">The photo is saved with the current values.</div>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <section>
+    <h2>Service menu</h2>
+    <div class="bigrow">
+      <button class="go" id="enter">⏻ Open service menu</button>
+      <button class="stop" id="leave">↩︎ Close service menu</button>
+    </div>
+    <div id="osd"></div>
+    <div class="remote">
+      <button data-nav="dev_prev"><b>⇤</b>page back</button>
+      <button data-nav="item_prev"><b>▲</b>item up</button>
+      <button data-nav="dev_next"><b>⇥</b>page next</button>
+      <button data-nav="down"><b>−</b>value</button>
+      <button data-nav="item_next"><b>▼</b>item down</button>
+      <button data-nav="up"><b>+</b>value</button>
+    </div>
+    <div class="pos">TV shows something else? Page <select id="pdev"></select> item <select id="pitem"></select> <button id="pset">Set</button></div>
+    <h2 style="margin-top:14px">Save to the TV</h2>
+    <div id="saveBox"></div>
+  </section>
+
+  <section class="wide">
+    <h2>Test pattern</h2>
+    <div class="pats" id="pats"></div>
+    <div class="legend" id="patNote"></div>
+  </section>
+
+  <section class="wide">
+    <h2>Adjust · tap the shape you want</h2>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="wide"><h2>Activity</h2><div id="log"></div></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let st = null;
+
+/* what +1 does to the picture, for drawing (signs from the Dec 4 work where known; others are illustrative) */
+const FX = {
+  HSIZ:{w:.010}, HPOS:{x:-1.6}, VSIZ:{h:.010}, VPOS:{y:-1.2},
+  PIN:{bow:1.4}, UCP:{lcp:1.4}, LCP:{lcp:1.4}, UXCP:{ucp:1.4}, LXCP:{lcp:1.4}, HTPZ:{trap:.010}, PPHA:{skew:1.4},
+  VLIN:{vlin:.012}, VSCO:{vsco:.010}, VPIN:{vpin:-1.2}, VCEN:{vcen:1.2},
+  VANG:{uang:1.4}, LANG:{lang:1.4}, VBOW:{ubow:1.4}, LBOW:{lbow:1.4},
+};
+const WORDS = {   // [minus, plus]
+  HSIZ:['narrower','wider'], HPOS:['move right','move left'], VSIZ:['shorter','taller'], VPOS:['−','+'],
+  PIN:['−','+'], UCP:['−','+'], LCP:['−','+'], UXCP:['−','+'], LXCP:['−','+'], HTPZ:['bottom narrower','bottom wider'], PPHA:['−','+'],
+  VLIN:['−','+'], VSCO:['−','+'],
+  RSAP:['−','+'], RUBW:['−','+'], RUMB:['−','+'], RLMB:['−','+'], RLBW:['−','+'], LSAP:['−','+'], LUBW:['−','+'], LUMB:['−','+'], LLMB:['−','+'], LLBW:['−','+'], YBWU:['−','+'], YBWL:['−','+'], VPIN:['−','+'], VCEN:['−','+'], VANG:['−','+'], LANG:['−','+'], VBOW:['−','+'], LBOW:['−','+'],
+};
+const FLIP = { HPOS:true };   // + moves the picture left, so its button goes on the left
+const GROUPS = { size:'Size & position', shape:'Edges & corners', lin:'Vertical linearity', adv:'Side angle & bow (advanced)',
+  conv:'Convergence · red vs blue, sideways only (vertical needs magnets)' };
+
+function params(deltas, gain) {           // deltas: {NAME: steps}
+  const p = { w:0, x:0, h:0, y:0, bow:0, ucp:0, lcp:0, trap:0, skew:0, vlin:0, vsco:0, vpin:0, vcen:0, uang:0, lang:0, ubow:0, lbow:0 };
+  for (const [n, d] of Object.entries(deltas)) for (const [k, v] of Object.entries(FX[n] || {})) p[k] += v * d * (gain || 1);
+  return p;
+}
+function warp(p, u, v, W, H, cx, cy) {     // u,v in 0..1 across the raster
+  const su = 2 * u - 1, sv = 2 * v - 1;
+  let vv = v + p.vlin * v * (1 - v) * (v - .5) * 8 + p.vsco * Math.sin(2 * Math.PI * v) * .5;
+  let x = cx + p.x + su * (W * (1 + p.w) / 2) * (1 + p.trap * sv * 3) + p.skew * sv * 6;
+  x += su * p.bow * 6 * (1 - sv * sv);
+  x += su * (sv < 0 ? p.ucp : p.lcp) * 6 * sv * sv * Math.abs(su);
+  if (sv < 0) x += su * (p.uang * 5 * (-sv) + p.ubow * 5 * Math.sin(Math.PI * -sv));
+  else x += su * (p.lang * 5 * sv + p.lbow * 5 * Math.sin(Math.PI * sv));
+  let y = cy + p.y + (2 * vv - 1) * (H * (1 + p.h) / 2);
+  y += sv * p.vpin * 5 * (1 - su * su) + p.vcen * 4 * (1 - su * su);
+  return [x, y];
+}
+function rasterPath(p, W, H, cx, cy, grid) {
+  const pts = [], N = 24;
+  for (let i = 0; i <= N; i++) pts.push(warp(p, i / N, 0, W, H, cx, cy));
+  for (let i = 0; i <= N; i++) pts.push(warp(p, 1, i / N, W, H, cx, cy));
+  for (let i = N; i >= 0; i--) pts.push(warp(p, i / N, 1, W, H, cx, cy));
+  for (let i = N; i >= 0; i--) pts.push(warp(p, 0, i / N, W, H, cx, cy));
+  let d = 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + 'Z';
+  let g = '';
+  if (grid) {
+    for (let k = 1; k < grid; k++) {
+      const a = [], b = [];
+      for (let i = 0; i <= N; i++) { a.push(warp(p, k / grid, i / N, W, H, cx, cy)); b.push(warp(p, i / N, k / grid, W, H, cx, cy)); }
+      g += 'M' + a.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + ' M' + b.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') + ' ';
+    }
+  }
+  return [d, g];
+}
+/* convergence: where on the screen each item works (side: -1 left, 1 right, 0 centre; y: -1 top .. 1 bottom; null = whole height) */
+const CONV = { RSAP:[1, null], RUBW:[1, -1], RUMB:[1, -.45], RLMB:[1, .45], RLBW:[1, 1],
+               LSAP:[-1, null], LUBW:[-1, -1], LUMB:[-1, -.45], LLMB:[-1, .45], LLBW:[-1, 1], YBWU:[0, -1], YBWL:[0, 1] };
+function convSVG(name, sign) {             // green stays put; red and blue slide apart sideways where this item works
+  const [side, yc] = CONV[name], X = [14, 37, 60, 83, 106], top = 10, bot = 80;
+  const wx = x => side === 0 ? Math.max(0, 1 - Math.abs(x - 60) / 30) : Math.max(0, side * (x - 60) / 46);
+  const wy = y => { const v = (y - 45) / 35; return yc === null ? 1 : Math.exp(-((v - yc) ** 2) / .12); };
+  let g = '', r = '', b = '', hz = '';
+  for (const x of X) {
+    g += `M${x} ${top} V${bot} `;
+    let pr = '', pb = '';
+    for (let y = top; y <= bot; y += 3) {
+      const d = sign * 5 * wx(x) * wy(y);
+      pr += `${y === top ? 'M' : 'L'}${(x + d).toFixed(1)} ${y} `; pb += `${y === top ? 'M' : 'L'}${(x - d).toFixed(1)} ${y} `;
+    }
+    r += pr; b += pb;
+  }
+  for (let y = top; y <= bot; y += 17.5) hz += `M8 ${y} H112 `;
+  return `<svg viewBox="0 0 120 90"><rect x="2" y="2" width="116" height="86" rx="14" fill="#08090a" stroke="#333"/>
+    <path d="${hz}" stroke="#fff" stroke-opacity=".25"/>
+    <path d="${r}" fill="none" stroke="#ff4040" stroke-width="1.6" stroke-opacity=".9"/>
+    <path d="${b}" fill="none" stroke="#4a7dff" stroke-width="1.6" stroke-opacity=".9"/>
+    <path d="${g}" fill="none" stroke="#3fe060" stroke-width="1.2"/></svg>`;
+}
+function miniSVG(name, sign) {          // a small picture of the tube with this one control pushed one way
+  if (CONV[name]) return convSVG(name, sign);
+  const big = ['HSIZ','HPOS','VSIZ','VPOS','HTPZ','VLIN','VSCO'].includes(name);
+  const p = params({ [name]: sign * (big ? 6 : 1.1) }, big ? 2.2 : 1), q = params({}, 1);
+  const [d0] = rasterPath(q, 104, 78, 60, 45, 0), [d, g] = rasterPath(p, 104, 78, 60, 45, 4);
+  return `<svg viewBox="0 0 120 90"><rect x="2" y="2" width="116" height="86" rx="14" fill="#08090a" stroke="#333"/>
+    <path d="${d0}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/>
+    <path d="${g}" fill="none" stroke="#7cc4ff" stroke-opacity=".35"/>
+    <path d="${d}" fill="#7cc4ff22" stroke="#7cc4ff" stroke-width="2"/></svg>`;
+}
+function osd() {
+  const o = $('#osd');
+  if (!st || !st.in_menu) { o.innerHTML = '<span style="color:#666">service menu closed</span>'; return; }
+  if (!st.pos) { o.innerHTML = '????<span class="box">?</span><span class="box">?</span><br>set the position below'; return; }
+  const it = st.items.find(i => i.dev === st.pos.dev && i.name === st.pos.name);
+  o.innerHTML = `${st.pos.dev}<span class="box">${st.pos.item}</span><span class="box">${it && it.now != null ? it.now : '?'}</span><br>${st.pos.name || ''}`;
+}
+async function post(path, body) {
+  const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}) });
+  if (r.status === 409) flash('Still busy…');
+  poll();
+}
+function flash(m) { const s = $('#status'); s.textContent = m; s.className = 'busy'; }
+
+function build() {
+  const pats = [['grid','Crosshatch'],['overscan','Overscan'],['game','Game area'],['white','White'],['cell','Resume launcher']];
+  const icon = k => k === 'grid' ? `<svg viewBox="0 0 64 48">${[...Array(7)].map((_, i) => `<line x1="${i*10+2}" y1="0" x2="${i*10+2}" y2="48" stroke="#bbb" stroke-width=".7"/>`).join('')}${[...Array(5)].map((_, i) => `<line x1="0" y1="${i*10+4}" x2="64" y2="${i*10+4}" stroke="#bbb" stroke-width=".7"/>`).join('')}<circle cx="32" cy="24" r="20" fill="none" stroke="#fff"/></svg>`
+    : k === 'overscan' ? `<svg viewBox="0 0 64 48">${['#f55','#fc0','#4d4','#4af','#fff'].map((c, i) => `<rect x="${1+i*3}" y="${1+i*2.3}" width="${62-i*6}" height="${46-i*4.6}" fill="none" stroke="${c}"/>`).join('')}</svg>`
+    : k === 'game' ? `<svg viewBox="0 0 64 48"><rect x="1" y="3" width="62" height="42" fill="none" stroke="#f55" stroke-width="1.5"/></svg>`
+    : k === 'white' ? `<svg viewBox="0 0 64 48"><rect width="64" height="48" fill="#eee"/></svg>`
+    : `<svg viewBox="0 0 64 48"><rect width="64" height="48" fill="#1a1238"/><text x="32" y="28" fill="#c9f" font-size="11" text-anchor="middle" font-weight="700">CELL</text></svg>`;
+  document.title = 'CRT Geometry · ' + (st.tv || '');
+  if (!st.mister) { $('#pats').innerHTML = ''; $('#patNote').textContent = 'Show a test pattern (for example the 240p Test Suite) from any source on the TV. Set "mister_host" in config.json to draw patterns from a MiSTer.'; }
+  else
+  $('#pats').innerHTML = pats.map(([k, l]) => `<button data-pat="${k}">${icon(k)}${l}</button>`).join('');
+  if (st.mister) document.querySelectorAll('[data-pat]').forEach(b => b.onclick = () => post('/api/pattern', { kind:b.dataset.pat }));
+  let html = '', last = '';
+  for (const it of st.items) {
+    if (it.group !== last) { html += `<div class="grp-title">${GROUPS[it.group]}</div>`; last = it.group; }
+    const [wm, wp] = WORDS[it.name];
+    html += `<div class="ctl" data-k="${it.name}">
+      <div class="top"><span class="name">${it.label}</span><span class="val"></span></div>
+      <div class="code">${it.dev} · ${it.name} · ${it.hint}</div>
+      <div class="pair">${(FLIP[it.name] ? [[1, wp], [-1, wm]] : [[-1, wm], [1, wp]]).map(([sg, w]) =>
+        `<button data-d="${sg}">${miniSVG(it.name, sg * (st.visuals.flip.includes(it.name) ? -1 : 1))}${w}</button>`).join('')}</div>
+      <div class="five">${FLIP[it.name] ? '<button data-d="5">+5 ←</button><button data-d="-5">→ −5</button>' : '<button data-d="-5">−5</button><button data-d="5">+5</button>'}</div>
+      <div class="vis">${st.visuals.ok.includes(it.name) ? '<span class="okd">✓ pictures checked</span>' :
+        'Pictures match the TV? <button data-v="ok">✓ Yes</button>'}<button data-v="flip">⇄ Backwards</button></div></div>`;
+  }
+  $('#groups').innerHTML = html;
+  document.querySelectorAll('.ctl [data-v]').forEach(b => b.onclick = async () => {
+    await post('/api/visual', { name:b.closest('.ctl').dataset.k, what:b.dataset.v }); $('#groups').innerHTML = ''; });
+  document.querySelectorAll('.ctl').forEach(c => {
+    const it = st.items.find(i => i.name === c.dataset.k);
+    c.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => { post('/api/adjust', { dev:it.dev, name:it.name, delta:+b.dataset.d }); });
+  });
+  $('#pdev').innerHTML = st.devices.map(d => `<option>${d}</option>`).join('');
+  const fillItems = () => { const n = st.names[$('#pdev').value]; $('#pitem').innerHTML = [...Array(n ? n.length : 20).keys()].map(i => `<option value="${i}">${i}${n ? ' ' + n[i] : ''}</option>`).join(''); };
+  $('#pdev').onchange = fillItems; $('#pdev').value = '2170D-2'; fillItems();
+}
+function render() {
+  if (!st) return;
+  if (!$('#groups').children.length) build();
+  const s = $('#status'); s.className = st.err ? 'err' : st.busy ? 'busy' : ''; s.textContent = (st.busy ? '⏳ ' : '') + st.msg;
+  document.querySelectorAll('button').forEach(b => b.disabled = !!st.busy);
+  for (const it of st.items) {
+    const c = document.querySelector(`.ctl[data-k="${it.name}"]`); if (!c) continue;
+    c.classList.toggle('sel', !!(st.pos && st.pos.name === it.name && st.pos.dev === it.dev));
+    const v = c.querySelector('.val');
+    v.className = 'val' + (it.delta ? ' chg' : '');
+    v.innerHTML = it.now == null ? '–' : (it.delta ? `${it.now} <small>was ${it.saved}</small>` : `${it.now} <small>saved</small>`);
+  }
+  $('#log').textContent = st.log.slice().reverse().join('\n');
+  osd(); saveBox(); check();
+}
+async function poll() {
+  try { st = await (await fetch('/api/state')).json(); render(); }
+  catch (e) { $('#status').textContent = 'The app on the Mac is not running.'; $('#status').className = 'err'; }
+}
+document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => post('/api/nav', { what:b.dataset.nav }));
+$('#pset').onclick = () => post('/api/pos', { dev:$('#pdev').value, item:+$('#pitem').value });
+$('#enter').onclick = () => confirm('The TV turns off and comes back in the service menu. Go?') && post('/api/enter');
+$('#leave').onclick = () => {
+  const n = st ? st.changed.length : 0;
+  if (!n || confirm(`Close WITHOUT saving? Your ${n} change${n > 1 ? 's' : ''} will be lost and the TV goes back to its old values.`)) post('/api/leave');
+};
+let checkHTML = '', fixing = false, fixDev = null;
+function check() {
+  let h = '';
+  const need = st.in_menu && !st.busy && (!st.pos_ok || !st.pos);
+  if (!need) fixing = false;
+  else if (st.pos && !fixing) {
+    const nm = st.pos.name ? ' ' + st.pos.name : '';
+    h = `<div class="box"><div class="q">Look at the <b>top-left of the TV</b>. Does it say:<br><span class="tvread">${st.pos.dev} &nbsp;${st.pos.item}${nm}</span></div>
+      <div class="row"><button class="yes" data-c="yes">✅ Yes, it matches</button><button data-c="no">❌ No, it's different</button></div>
+      <small>${st.queue && st.queue.length ? `Tap Yes and <b>${st.queue[0][1]} ${st.queue[0][2] > 0 ? '+' : ''}${st.queue[0][2]}</b> goes through${st.queue.length > 1 ? `, then: ${st.queue.slice(1).map(q => `${q[1]} ${q[2] > 0 ? '+' : ''}${q[2]}`).join(', ')}` : ''}.` : '+ and − are locked until you answer, so nothing changes on the wrong item.'}</small></div>`;
+  } else if (need) {
+    const dev = fixDev, names = dev && st.names[dev];
+    h = `<div class="box"><div class="q">What does the <b>top-left of the TV</b> say? Tap the page name:</div>
+      <div class="pick">${st.devices.map(d => `<button data-fd="${d}" class="${d === dev ? 'on' : ''}">${d}</button>`).join('')}</div>
+      ${dev ? `<div class="q">…and the item number after it:</div><div class="pick">${(names || [...Array(21)].map(() => '')).map((n, i) =>
+          `<button data-fi="${i}">${i}${n ? ' ' + n : ''}</button>`).join('')}</div>` : ''}
+      <div class="row"><button data-c="reopen">↻ Can't tell: restart the menu</button>${st.pos ? '<button data-c="back">← Back</button>' : ''}</div>
+      <small>Restart closes and reopens the service menu at VERSION 0. Unsaved changes are lost, saved ones stay.</small></div>`;
+  }
+  if (h === checkHTML) return; checkHTML = h; $('#check').innerHTML = h;
+  $('#check').querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    const c = b.dataset.c;
+    if (c === 'yes') post('/api/confirm');
+    else if (c === 'no') { fixing = true; fixDev = null; checkHTML = ''; check(); }
+    else if (c === 'back') { fixing = false; checkHTML = ''; check(); }
+    else if (c === 'reopen') {
+      const n = st.changed.length;
+      if (!n || confirm(`Restart the menu? Your ${n} unsaved change${n > 1 ? 's' : ''} will be lost.`)) {
+        fixing = false; post('/api/reopen');
+      }
+    }
+  });
+  $('#check').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { fixDev = b.dataset.fd; checkHTML = ''; check(); });
+  $('#check').querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { fixing = false; post('/api/pos', { dev:fixDev, item:+b.dataset.fi }); });
+}
+let saveHTML = '';
+function saveBox() {
+  const n = st.changed.length, list = '<ul>' + st.items.filter(i => i.delta).map(i => `<li>${i.label}: ${i.saved} → ${i.now}</li>`).join('') + '</ul>';
+  let h;
+  if (!st.in_menu) h = '<p style="color:var(--dim)">Open the service menu first.</p>';
+  else if (st.saved_at && !n) h = `<p>✅ <b>Save sent at ${st.saved_at}.</b> Did the TV flash <b>WRITE</b> in red?</p>
+      <p style="color:var(--dim)">Yes: wait until SERVICE looks normal again, then <b>↩︎ Close service menu</b>. Your settings stay.<br>
+      No: press Save again below (saving twice is harmless).</p>
+      <button class="big" data-s="write">💾 Save again</button>
+      <button class="big" data-s="verify" style="margin-top:8px">🔍 Check the save (restarts the TV)</button>`;
+  else if (st.expect) h = `<p>🔍 <b>Checking the save from ${st.expect.when}.</b> After you confirm the position, the TV should show:</p>
+      <p><span class="tv" style="background:#06140e;color:#3fe0a0;font-size:18px">${st.expect.dev} ${st.expect.item} ${st.expect.name} = ${st.expect.value}</span></p>
+      <p style="color:var(--dim)">Same number: the save stuck ✅. Different: set the value again and re-save.</p>`;
+  else if (!n) h = `<p style="color:var(--dim)">No changes to save yet.</p><button data-s="verify">🔍 Check the last save (restarts the TV)</button>`;
+  else h = `<p>${n} change${n > 1 ? 's' : ''} not saved yet:</p>${list}
+      <button class="big go" data-s="write">💾 Save to TV</button>
+      <p style="color:var(--dim);margin:8px 0 0;font-size:13px">Watch the TV: <b>WRITE</b> flashes red for a moment when it saves.</p>`;
+  if (h === saveHTML) return; saveHTML = h; $('#saveBox').innerHTML = h;
+  $('#saveBox').querySelectorAll('[data-s]').forEach(b => b.onclick = () =>
+    b.dataset.s === 'verify' && !confirm('The TV turns off, comes back in the service menu and goes to one item you saved. OK?') ? 0 : post({ start:'/api/mute', again:'/api/mute', write:'/api/write', cancel:'/api/unmute', verify:'/api/verify' }[b.dataset.s]));
+}
+async function photos(show) {
+  const fs = await (await fetch('/api/photos')).json();
+  $('#thumbs').innerHTML = fs.map(f => `<img src="/photos/${f}" data-f="${f}">`).join('');
+  document.querySelectorAll('#thumbs img').forEach(i => i.onclick = () => showPhoto(i.dataset.f));
+  if (show && fs.length) showPhoto(fs[0]);
+}
+function showPhoto(f) {
+  $('#photo').src = '/photos/' + f; $('#photo').style.display = 'block';
+  $('#photoInfo').textContent = `${f.replace('.jpg', '')} · saved with the current values`;
+  document.querySelectorAll('#thumbs img').forEach(i => i.classList.toggle('on', i.dataset.f === f));
+}
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  flash('Uploading photo…');
+  const r = await fetch('/api/photo', { method:'POST', body:f });
+  e.target.value = '';
+  if (r.ok) photos(true); else flash('Photo upload failed');
+};
+photos(true);
+
+/* ---- drag what you see -> suggestions ---- */
+const DH = [[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5]];   // handles: corners + edge middles, clockwise from top-left
+const DW = 300, DHt = 225, DCX = 200, DCY = 150;
+let doff = DH.map(() => [0, 0]), dgrab = -1;
+const dbase = () => DH.map(([u, v]) => warp(params({}), u, v, DW, DHt, DCX, DCY));
+function drawDrag() {
+  const b = dbase(), P = b.map((q, i) => [q[0] + doff[i][0], q[1] + doff[i][1]]);
+  let d = `M${P[0][0]} ${P[0][1]}`;
+  for (let k = 0; k < 8; k += 2) {           // corner -> through edge middle -> next corner
+    const a = P[k], m = P[k + 1], c = P[(k + 2) % 8];
+    d += ` Q${2 * m[0] - (a[0] + c[0]) / 2} ${2 * m[1] - (a[1] + c[1]) / 2} ${c[0]} ${c[1]}`;
+  }
+  const ideal = `M${b[0][0]} ${b[0][1]} L${b[2][0]} ${b[2][1]} L${b[4][0]} ${b[4][1]} L${b[6][0]} ${b[6][1]}Z`;
+  $('#drag').innerHTML = `<rect x="22" y="14" width="356" height="272" rx="30" fill="#111518" stroke="#2c2c2c"/>
+    <path d="${ideal}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-dasharray="6 5"/>
+    <path d="${d}Z" fill="#7cc4ff14" stroke="#7cc4ff" stroke-width="2.5"/>
+    ${P.map((q, i) => `<circle data-h="${i}" cx="${q[0]}" cy="${q[1]}" r="11" fill="${i % 2 ? '#f0b35a' : '#7cc4ff'}" fill-opacity=".85" stroke="#000"/>`).join('')}`;
+}
+function svgPt(e) { const sv = $('#drag'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(sv.getScreenCTM().inverse()); }
+$('#drag').addEventListener('pointerdown', e => { const h = e.target.dataset && e.target.dataset.h; if (h != null) { dgrab = +h; $('#drag').setPointerCapture(e.pointerId); } });
+$('#drag').addEventListener('pointermove', e => {
+  if (dgrab < 0) return; const q = svgPt(e), b = dbase()[dgrab];
+  doff[dgrab] = [Math.max(-60, Math.min(60, q.x - b[0])), Math.max(-50, Math.min(50, q.y - b[1]))]; drawDrag();
+});
+const dend = () => { if (dgrab >= 0) { dgrab = -1; applied = new Set(); suggest(); } };
+$('#drag').addEventListener('pointerup', dend); $('#drag').addEventListener('pointercancel', dend);
+$('#dreset').onclick = () => { doff = DH.map(() => [0, 0]); applied = new Set(); drawDrag(); suggest(); };
+
+function suggest() {
+  const r = doff.flat().map(x => -x);          // what the fix has to do: undo what you see
+  const rr = r.reduce((a, x) => a + x * x, 0);
+  if (!st || rr < 9) { $('#sugg').innerHTML = '<small>Drag a dot to show what is off.</small>'; return; }
+  const b = dbase(), cands = [];
+  for (const it of st.items) {
+    if (it.group === 'conv' || !FX[it.name]) continue;
+    const fl = st.visuals.flip.includes(it.name) ? -1 : 1;
+    const e = DH.map(([u, v], i) => { const q = warp(params({ [it.name]: fl }), u, v, DW, DHt, DCX, DCY); return [q[0] - b[i][0], q[1] - b[i][1]]; }).flat();
+    cands.push({ it, e });
+  }
+  // Tilt Correction (regular Setup menu): rotation about the centre; + taken as clockwise here
+  cands.push({ it:{ name:'TILT', label:'Tilt Correction (regular menu: Setup)', tilt:true },
+               e: b.map(([x, y]) => { const t = .006; return [-(y - DCY) * t, (x - DCX) * t]; }).flat() });
+  const picks = [], res = r.slice(), steps = [];
+  for (let n = 0; n < 3; n++) {
+    let best = null;
+    for (const c of cands) {
+      if (picks.some(p => p.c === c)) continue;
+      const ee = c.e.reduce((a, x) => a + x * x, 0); if (ee < 1e-6) continue;
+      const re = c.e.reduce((a, x, i) => a + x * res[i], 0), gain = re * re / ee;
+      if (!best || gain > best.gain) best = { c, k: re / ee, gain };
+    }
+    if (!best || best.gain < .12 * rr) break;
+    picks.push(best); best.c.e.forEach((x, i) => res[i] -= best.k * x);
+  }
+  if (!picks.length) { $('#sugg').innerHTML = '<small>No single setting matches that shape well. Try showing just one corner at a time.</small>'; return; }
+  const left = Math.round(100 * res.reduce((a, x) => a + x * x, 0) / rr);
+  $('#sugg').innerHTML = picks.map(({ c, k }) => {
+    const it = c.it, up = k > 0, n = Math.max(1, Math.min(8, Math.round(Math.abs(k))));
+    if (it.tilt) return `<div class="s"><b>${it.label}</b>: turn it ${up ? 'clockwise' : 'counter-clockwise'} a step or two<br><small>Not in the service menu. If it goes the wrong way, go the other way.</small></div>`;
+    const w = WORDS[it.name][up ? 1 : 0], btn = up ? '+' : '−';
+    const chk = st.visuals.ok.includes(it.name) ? '' : ' <small>(picture direction not checked yet)</small>';
+    const m = Math.min(n, 5), d = up ? m : -m, key = `${it.dev}|${it.name}|${d}`;
+    steps.push(key);
+    const done = applied.has(key);
+    return `<div class="s"><b>${it.label}</b>: ${btn}${m}${w !== btn ? ` (${w})` : ''}${chk}<br><small>${it.dev} · ${it.name} · now ${it.now ?? '?'}</small>
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center">${done ? '<span style="color:var(--osd)">✓ sent</span>' :
+        `<button data-ap="${key}">▶ Apply only this: ${it.name} ${btn}${m}</button>`}</div></div>`;
+  }).join('') + (steps.filter(k => !applied.has(k)).length > 1 ? `<button class="big" style="width:100%;margin-top:8px" data-all="1">▶ Apply all ${steps.filter(k => !applied.has(k)).length}: ${steps.filter(k => !applied.has(k)).map(k => { const [, n, v] = k.split('|'); return n + ' ' + (+v > 0 ? '+' : '') + v; }).join(', ')}</button>` : '') + `<small>Your outline stays. After applying, look at the TV and move the dots to match it again. About ${100 - left}% of what you drew is explained by these. Step counts are rough.</small>`;
+}
+let applied = new Set();
+$('#sugg').addEventListener('click', async e => {
+  const a = e.target.closest('[data-ap],[data-all]'); if (!a) return;
+  if (!st || !st.in_menu) { flash('Open the service menu first'); return; }
+  const keys = a.dataset.all ? [...$('#sugg').querySelectorAll('[data-ap]')].map(b => b.dataset.ap) : [a.dataset.ap];
+  await fetch('/api/apply', { method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ steps: keys.map(k => { const [d, n, v] = k.split('|'); return [d, n, +v]; }) }) });
+  keys.forEach(k => applied.add(k)); poll(); suggest();
+});
+drawDrag();
+setInterval(poll, 1000); poll();
+</script>
+</body>
+</html>
