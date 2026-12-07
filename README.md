@@ -61,3 +61,7 @@ Then run with `--tv <your-tv>`. The item pictures in `index.html` are keyed by i
 ## Credits
 
 Built around the M5Stack ATOM Lite and Sony's published service manuals. MIT licensed; contributions welcome.
+
+## Tip jar
+
+If it's useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/Y4G62AHO0A). It helps keep these projects going.
